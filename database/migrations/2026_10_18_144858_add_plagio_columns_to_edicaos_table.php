@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('edicoes')) {
+            return;
+        }
+
         Schema::table('edicoes', function (Blueprint $table) {
             if (!Schema::hasColumn('edicoes', 'similaridade_porcentagem')) {
                 $table->decimal('similaridade_porcentagem', 5, 2)->default(0);
@@ -26,6 +30,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('edicoes')) {
+            return;
+        }
+
         Schema::table('edicoes', function (Blueprint $table) {
             if (Schema::hasColumn('edicoes', 'similaridade_porcentagem')) {
                 $table->dropColumn('similaridade_porcentagem');

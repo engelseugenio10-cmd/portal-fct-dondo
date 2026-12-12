@@ -52,7 +52,10 @@
                     <!-- Capa do Ficheiro -->
                     <div class="h-48 bg-gray-100 overflow-hidden relative">
                         @if($edicao->capa)
-                            <img src="{{ asset('storage/' . $edicao->capa) }}" alt="{{ $edicao->titulo }}" class="w-full h-full object-cover">
+                            @php
+                                $capaPath = ltrim(preg_replace('#^storage/#', '', (string) $edicao->capa), '/');
+                            @endphp
+                            <img src="{{ route('capa.show', ['path' => $capaPath]) }}" alt="{{ $edicao->titulo }}" class="w-full h-full object-cover">
                         @else
                             <div class="w-full h-full flex items-center justify-center bg-slate-200 text-slate-400 font-semibold">
                                 Sem Capa

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\RevistaController;
 use App\Http\Controllers\ComentarioController;
 use App\Http\Controllers\AvaliacaoController;
@@ -10,6 +11,20 @@ use App\Http\Controllers\AvaliacaoController;
 | Rotas Públicas (Acesso livre para todos os visitantes)
 |--------------------------------------------------------------------------
 */
+
+// Entrega dedicada de capas/ficheiros do disk 'public' sem conflito com 'storage.local'
+Route::get('/imagem-capa/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+
+    abort_if(str_contains($cleanPath, '..'), 403);
+    abort_unless(Storage::disk('public')->exists($cleanPath), 404);
+
+    if (ob_get_level()) {
+        ob_end_clean();
+    }
+
+    return response()->file(Storage::disk('public')->path($cleanPath));
+})->where('path', '.*')->name('capa.show');
 
 // Página Principal (Home) - Repositório / Edições
 Route::get('/', [RevistaController::class, 'index'])->name('home');
@@ -62,7 +77,7 @@ Route::middleware(['auth'])->group(function () {
     */
     Route::get('/estudante/dashboard', [RevistaController::class, 'minhasRevistas'])->name('estudante.dashboard');
     Route::get('/minhas-revistas', [RevistaController::class, 'minhasRevistas'])->name('revistas.minhas');
-    
+
     // Formulário de submissão e gravação de trabalhos
     Route::get('/revistas/nova/criar', [RevistaController::class, 'create'])->name('revistas.create');
     Route::post('/revistas', [RevistaController::class, 'store'])->name('revistas.store');
@@ -116,7 +131,7 @@ Route::middleware(['auth'])->group(function () {
     // Gestão de Utilizadores pelo Admin (com suporte a aliases 'utilizadores' e 'usuarios')
     Route::delete('/admin/utilizadores/{id}', [RevistaController::class, 'eliminarUtilizador'])->name('admin.utilizadores.eliminar');
     Route::delete('/admin/usuarios/{id}', [RevistaController::class, 'eliminarUtilizador'])->name('admin.usuarios.destroy');
-    
+
     Route::patch('/admin/utilizadores/{id}/role', [RevistaController::class, 'alterarRole'])->name('admin.utilizadores.role');
     Route::patch('/admin/utilizadores/{id}/categoria', [RevistaController::class, 'alterarCategoria'])->name('admin.utilizadores.categoria');
 

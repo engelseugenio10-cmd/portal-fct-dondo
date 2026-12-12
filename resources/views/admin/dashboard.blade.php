@@ -26,6 +26,52 @@
 @endpush
 
 @section('content')
+@php
+    $listaRecentes = $submissoesRecentes ?? collect();
+    $listaUtilizadores = $utilizadores ?? collect();
+
+    $totalViewsRecentes = $totalViews ?? $listaRecentes->sum(fn($r) => (int) ($r->views ?? 0));
+    $totalDownloadsRecentes = $totalDownloads ?? $listaRecentes->sum(fn($r) => (int) ($r->downloads ?? 0));
+
+    $aprovadosNum = (int) ($aprovados ?? 0);
+    $pendentesNum = (int) ($pendentes ?? 0);
+    $rejeitadosNum = (int) ($rejeitados ?? 0);
+    $totalAvaliados = $aprovadosNum + $rejeitadosNum;
+    $taxaAprovacao = $totalAvaliados > 0 ? round(($aprovadosNum / $totalAvaliados) * 100, 1) : 0;
+
+    $similaridadeBaixa = $listaRecentes->filter(fn($r) => (float) ($r->similaridade_porcentagem ?? 0) <= 20)->count();
+    $similaridadeModerada = $listaRecentes->filter(fn($r) => (float) ($r->similaridade_porcentagem ?? 0) > 20 && (float) ($r->similaridade_porcentagem ?? 0) <= 50)->count();
+    $similaridadeAlta = $listaRecentes->filter(fn($r) => (float) ($r->similaridade_porcentagem ?? 0) > 50)->count();
+
+    $contagemCursos = [];
+    foreach ($listaRecentes as $item) {
+        $cursoNome = trim((string) ($item->curso ?? 'Não Especificado'));
+        if ($cursoNome === '') {
+            $cursoNome = 'Não Especificado';
+        }
+        $contagemCursos[$cursoNome] = ($contagemCursos[$cursoNome] ?? 0) + 1;
+    }
+    arsort($contagemCursos);
+    $topCursos = array_slice($contagemCursos, 0, 8, true);
+
+    $contagemPerfis = [
+        'Estudantes' => 0,
+        'Professores' => 0,
+        'Administradores' => 0,
+    ];
+    foreach ($listaUtilizadores as $usr) {
+        $cargo = strtolower((string) ($usr->role ?? 'estudante'));
+        $isAdm = (bool) ($usr->is_admin ?? false);
+        if ($cargo === 'admin' || $isAdm) {
+            $contagemPerfis['Administradores']++;
+        } elseif ($cargo === 'professor') {
+            $contagemPerfis['Professores']++;
+        } else {
+            $contagemPerfis['Estudantes']++;
+        }
+    }
+@endphp
+
 <div class="container py-4">
 
     <!-- Cabeçalho Principal -->
@@ -156,6 +202,57 @@
 
         <!-- SEPARADOR 0: ESTATÍSTICAS E GRÁFICOS -->
         <div class="tab-pane fade show active" id="estatisticas" role="tabpanel">
+
+            <!-- Indicadores Complementares de Desempenho e Similaridade -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-3 h-100 bg-white p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small fw-bold text-uppercase">Leituras Totais</span>
+                            <i class="bi bi-eye-fill text-info fs-5"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-0">{{ number_format($totalViewsRecentes, 0, ',', '.') }}</h4>
+                        <small class="text-muted">Visualizações registadas</small>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-3 h-100 bg-white p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small fw-bold text-uppercase">Downloads Totais</span>
+                            <i class="bi bi-download text-success fs-5"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-0">{{ number_format($totalDownloadsRecentes, 0, ',', '.') }}</h4>
+                        <small class="text-muted">Ficheiros PDF transferidos</small>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-3 h-100 bg-white p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small fw-bold text-uppercase">Taxa de Aprovação</span>
+                            <i class="bi bi-patch-check-fill text-primary fs-5"></i>
+                        </div>
+                        <h4 class="fw-bold text-primary mb-0">{{ number_format($taxaAprovacao, 1, ',', '.') }}%</h4>
+                        <small class="text-muted">{{ $aprovadosNum }} de {{ $totalAvaliados }} avaliados</small>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-3 h-100 bg-white p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small fw-bold text-uppercase">Anti-Plágio (Amostra)</span>
+                            <i class="bi bi-shield-check text-warning fs-5"></i>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle" title="0% a 20%">Baixa: {{ $similaridadeBaixa }}</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="21% a 50%">Mod.: {{ $similaridadeModerada }}</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle" title="Acima de 50%">Alta: {{ $similaridadeAlta }}</span>
+                        </div>
+                        <small class="text-muted d-block mt-1">Níveis de similaridade</small>
+                    </div>
+                </div>
+            </div>
             
             <!-- Gráficos de Visão Geral -->
             <div class="row g-4 mb-4">
@@ -182,6 +279,31 @@
                 </div>
             </div>
 
+            <!-- Novos Gráficos: Submissões por Curso e Utilizadores por Perfil -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-3 h-100">
+                        <div class="card-header bg-white border-0 pt-3 px-3">
+                            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-mortarboard-fill text-indigo me-2"></i>Submissões por Curso (Top 8)</h5>
+                        </div>
+                        <div class="card-body p-3" style="min-height: 280px;">
+                            <canvas id="chartCursos"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-3 h-100">
+                        <div class="card-header bg-white border-0 pt-3 px-3">
+                            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-person-badge-fill text-warning me-2"></i>Utilizadores por Perfil</h5>
+                        </div>
+                        <div class="card-body d-flex align-items-center justify-content-center p-3" style="min-height: 280px;">
+                            <canvas id="chartPerfis"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Tabelas de Mais Lidas e Mais Descarregadas -->
             <div class="row g-4">
                 <!-- Mais Lidas -->
@@ -194,10 +316,15 @@
                         <div class="card-body p-0">
                             <ul class="list-group list-group-flush">
                                 @forelse($maisLidas as $revista)
+                                    @php
+                                        $capaMaisLida = $revista->capa
+                                            ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $revista->capa)), '/')
+                                            : null;
+                                    @endphp
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                                         <div class="d-flex align-items-center gap-2 me-3 text-truncate">
-                                            @if($revista->capa && Storage::disk('public')->exists($revista->capa))
-                                                <img src="{{ asset('storage/' . $revista->capa) }}" alt="" class="cover-thumb shadow-sm flex-shrink-0">
+                                            @if($capaMaisLida && Storage::disk('public')->exists($capaMaisLida))
+                                                <img src="{{ route('capa.show', ['path' => $capaMaisLida]) }}" alt="" class="cover-thumb shadow-sm flex-shrink-0">
                                             @else
                                                 <div class="cover-placeholder shadow-sm flex-shrink-0">
                                                     <i class="bi bi-file-earmark-pdf"></i>
@@ -232,10 +359,15 @@
                         <div class="card-body p-0">
                             <ul class="list-group list-group-flush">
                                 @forelse($maisBaixadas as $revista)
+                                    @php
+                                        $capaMaisBaixada = $revista->capa
+                                            ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $revista->capa)), '/')
+                                            : null;
+                                    @endphp
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                                         <div class="d-flex align-items-center gap-2 me-3 text-truncate">
-                                            @if($revista->capa && Storage::disk('public')->exists($revista->capa))
-                                                <img src="{{ asset('storage/' . $revista->capa) }}" alt="" class="cover-thumb shadow-sm flex-shrink-0">
+                                            @if($capaMaisBaixada && Storage::disk('public')->exists($capaMaisBaixada))
+                                                <img src="{{ route('capa.show', ['path' => $capaMaisBaixada]) }}" alt="" class="cover-thumb shadow-sm flex-shrink-0">
                                             @else
                                                 <div class="cover-placeholder shadow-sm flex-shrink-0">
                                                     <i class="bi bi-file-earmark-pdf"></i>
@@ -282,11 +414,16 @@
                             </thead>
                             <tbody>
                                 @forelse($submissoesRecentes as $revista)
+                                    @php
+                                        $capaRecente = $revista->capa
+                                            ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $revista->capa)), '/')
+                                            : null;
+                                    @endphp
                                     <tr>
                                         <!-- Capa -->
                                         <td class="ps-3 py-2">
-                                            @if($revista->capa && Storage::disk('public')->exists($revista->capa))
-                                                <img src="{{ asset('storage/' . $revista->capa) }}" alt="" class="cover-thumb shadow-sm">
+                                            @if($capaRecente && Storage::disk('public')->exists($capaRecente))
+                                                <img src="{{ route('capa.show', ['path' => $capaRecente]) }}" alt="" class="cover-thumb shadow-sm">
                                             @else
                                                 <div class="cover-placeholder shadow-sm">
                                                     <i class="bi bi-file-earmark-pdf"></i>
@@ -487,10 +624,12 @@
                                                 <form action="{{ route('admin.usuarios.destroy', $u->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que pretende apagar este utilizador?')">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar Utilizador">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Eliminar Utilizador">
+                                                        <i class="bi bi-trash me-1"></i> Eliminar
                                                     </button>
                                                 </form>
+                                            @else
+                                                <span class="text-muted small fst-italic">Conta Atual</span>
                                             @endif
                                         </td>
                                     </tr>
@@ -498,7 +637,7 @@
                                     <tr>
                                         <td colspan="6" class="text-center py-5 text-muted">
                                             <i class="bi bi-people fs-1 d-block mb-2 text-secondary"></i>
-                                            Nenhum utilizador encontrado.
+                                            Nenhum utilizador registado até ao momento.
                                         </td>
                                     </tr>
                                 @endforelse
@@ -506,83 +645,174 @@
                         </table>
                     </div>
                 </div>
+
+                @if(method_exists($utilizadores, 'hasPages') && $utilizadores->hasPages())
+                    <div class="card-footer bg-white border-0 py-3 px-4">
+                        {{ $utilizadores->links() }}
+                    </div>
+                @endif
             </div>
-            @if(method_exists($utilizadores, 'hasPages') && $utilizadores->hasPages())
-                <div class="d-flex justify-content-center mt-4">
-                    {{ $utilizadores->links() }}
-                </div>
-            @endif
         </div>
 
     </div>
 
 </div>
-@endsection
 
-@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    function toggleCategoriaAdmin(selectElement, userId) {
-        const catSelect = document.getElementById('admin_cat_' + userId);
-        if (!catSelect) return;
-        if (selectElement.value === 'professor') {
-            catSelect.style.display = 'block';
-        } else {
-            catSelect.style.display = 'none';
-            catSelect.value = '';
-        }
+function toggleCategoriaAdmin(selectElement, userId) {
+    const catSelect = document.getElementById('admin_cat_' + userId);
+    if (!catSelect) return;
+    catSelect.style.display = (selectElement.value === 'professor') ? '' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+
+    // 1. Estado das Submissões
+    const ctxStatus = document.getElementById('chartStatus');
+    if (ctxStatus) {
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['Aprovados', 'Pendentes', 'Rejeitados'],
+                datasets: [{
+                    data: [
+                        @json($aprovadosNum),
+                        @json($pendentesNum),
+                        @json($rejeitadosNum)
+                    ],
+                    backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
-        // Gráfico de Estado das Submissões (Doughnut)
-        const ctxStatus = document.getElementById('chartStatus');
-        if (ctxStatus) {
-            new Chart(ctxStatus, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Aprovados', 'Pendentes', 'Rejeitados'],
-                    datasets: [{
-                        data: [{{ $aprovados ?? 0 }}, {{ $pendentes ?? 0 }}, {{ $rejeitados ?? 0 }}],
-                        backgroundColor: ['#198754', '#ffc107', '#dc3545'],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom' }
+    // 2. Submissões por Mês
+    const ctxSubmissoes = document.getElementById('chartSubmissoes');
+    if (ctxSubmissoes) {
+        let labelsMeses = @json($mesesLabels ?? $submissoesPorMesLabels ?? []);
+        let valoresMeses = @json($mesesValores ?? $submissoesPorMesValores ?? []);
+
+        if (!Array.isArray(labelsMeses) || labelsMeses.length === 0) {
+            const recentes = @json($listaRecentes);
+            const contagemPorMes = {};
+            const nomesMeses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+            if (Array.isArray(recentes)) {
+                recentes.forEach(function (item) {
+                    if (item && item.created_at) {
+                        const dt = new Date(item.created_at);
+                        if (!isNaN(dt.getTime())) {
+                            const chave = nomesMeses[dt.getMonth()] + '/' + String(dt.getFullYear()).slice(-2);
+                            contagemPorMes[chave] = (contagemPorMes[chave] || 0) + 1;
+                        }
                     }
-                }
-            });
+                });
+            }
+
+            labelsMeses = Object.keys(contagemPorMes);
+            valoresMeses = Object.values(contagemPorMes);
+
+            if (labelsMeses.length === 0) {
+                labelsMeses = nomesMeses;
+                valoresMeses = new Array(12).fill(0);
+            }
         }
 
-        // Gráfico de Submissões por Mês (Bar)
-        const ctxSubmissoes = document.getElementById('chartSubmissoes');
-        if (ctxSubmissoes) {
-            new Chart(ctxSubmissoes, {
-                type: 'bar',
-                data: {
-                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
-                    datasets: [{
-                        label: 'Trabalhos Submetidos',
-                        data: @json($dadosMensais ?? array_fill(0, 12, 0)),
-                        backgroundColor: '#0d6efd',
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
-                    },
-                    plugins: {
-                        legend: { display: false }
+        new Chart(ctxSubmissoes, {
+            type: 'bar',
+            data: {
+                labels: labelsMeses,
+                datasets: [{
+                    label: 'Submissões',
+                    data: valoresMeses,
+                    backgroundColor: '#0d6efd',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
                     }
+                },
+                plugins: {
+                    legend: { display: false }
                 }
-            });
-        }
-    });
+            }
+        });
+    }
+
+    // 3. Submissões por Curso (Barras Horizontais)
+    const ctxCursos = document.getElementById('chartCursos');
+    if (ctxCursos) {
+        const cursosObj = @json($topCursos);
+        const labelsCursos = Object.keys(cursosObj);
+        const valoresCursos = Object.values(cursosObj);
+
+        new Chart(ctxCursos, {
+            type: 'bar',
+            data: {
+                labels: labelsCursos.length > 0 ? labelsCursos : ['Sem dados'],
+                datasets: [{
+                    label: 'Trabalhos',
+                    data: valoresCursos.length > 0 ? valoresCursos : [0],
+                    backgroundColor: '#4f46e5',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // 4. Utilizadores por Perfil
+    const ctxPerfis = document.getElementById('chartPerfis');
+    if (ctxPerfis) {
+        const perfisObj = @json($contagemPerfis);
+        new Chart(ctxPerfis, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(perfisObj),
+                datasets: [{
+                    data: Object.values(perfisObj),
+                    backgroundColor: ['#0dcaf0', '#ffc107', '#dc3545'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+});
 </script>
-@endpush
+@endsection

@@ -37,20 +37,28 @@
                     </thead>
                     <tbody>
                         @foreach($revistas as $r)
+                        @php
+                            $capaLimpa = ltrim(str_replace('\\', '/', (string) ($r->capa ?? '')), '/');
+                            $capaLimpa = preg_replace('#^(public/|storage/)#', '', $capaLimpa);
+                            $tituloTrabalho = $r->titulo ?? $r->nome ?? 'Trabalho';
+                        @endphp
                         <tr>
                             <td style="width: 80px;">
-                                @if($r->capa)
-                                    <img src="{{ asset('storage/capas/'.$r->capa) }}" class="rounded" style="width: 60px; height: 75px; object-fit: cover;" alt="{{ $r->nome }}">
+                                @if(!empty($capaLimpa))
+                                    <img src="{{ route('capa.show', ['path' => $capaLimpa]) }}"
+                                         class="rounded"
+                                         style="width: 60px; height: 75px; object-fit: cover;"
+                                         alt="{{ $tituloTrabalho }}">
                                 @else
                                     <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" style="width: 60px; height: 75px; font-size: 10px;">Sem Capa</div>
                                 @endif
                             </td>
                             <td>
-                                <strong class="d-block text-dark fs-6">{{ $r->nome }}</strong>
+                                <strong class="d-block text-dark fs-6">{{ $tituloTrabalho }}</strong>
                                 <small class="text-muted">{{ Str::limit($r->descricao, 60) }}</small>
                             </td>
                             <td class="text-muted small">
-                                {{ $r->created_at->format('d/m/Y H:i') }}
+                                {{ $r->created_at ? $r->created_at->format('d/m/Y H:i') : 'N/A' }}
                             </td>
                             <td>
                                 @if($r->status === 'aprovada')
@@ -72,7 +80,7 @@
                                         <div class="modal-dialog modal-dialog-centered">
                                             <div class="modal-content">
                                                 <div class="modal-header bg-danger text-white">
-                                                    <h5 class="modal-title">Motivo da Rejeição - {{ $r->nome }}</h5>
+                                                    <h5 class="modal-title">Motivo da Rejeição - {{ $tituloTrabalho }}</h5>
                                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body">

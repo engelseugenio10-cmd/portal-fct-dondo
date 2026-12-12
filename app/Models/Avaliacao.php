@@ -25,7 +25,6 @@ class Avaliacao extends Model
     protected $fillable = [
         'user_id',
         'edicao_id',
-        'revista_id',
         'nota',
         'estrelas',
         'comentario',
@@ -37,7 +36,9 @@ class Avaliacao extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'nota' => 'integer',
+        'user_id'  => 'integer',
+        'edicao_id' => 'integer',
+        'nota'     => 'integer',
         'estrelas' => 'integer',
     ];
 
@@ -47,14 +48,6 @@ class Avaliacao extends Model
     public function edicao(): BelongsTo
     {
         return $this->belongsTo(Edicao::class, 'edicao_id');
-    }
-
-    /**
-     * Relação: Uma avaliação pertence a uma revista (se aplicável).
-     */
-    public function revista(): BelongsTo
-    {
-        return $this->belongsTo(Revista::class, 'revista_id');
     }
 
     /**

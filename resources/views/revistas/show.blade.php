@@ -11,6 +11,14 @@
             session(['url_retorno_catalogo' => $urlAnterior]);
         }
         $linkVoltar = session('url_retorno_catalogo', route('revistas.index'));
+
+        // Normaliza caminhos de capa e PDF no disco public
+        $capaLimpa = ltrim(str_replace('\\', '/', (string) ($revista->capa ?? '')), '/');
+        $capaLimpa = preg_replace('#^(public/|storage/)#', '', $capaLimpa);
+
+        $pdfBruto = $revista->ficheiro_pdf ?? $revista->pdf_path ?? '';
+        $pdfLimpo = ltrim(str_replace('\\', '/', (string) $pdfBruto), '/');
+        $pdfLimpo = preg_replace('#^(public/|storage/)#', '', $pdfLimpo);
     @endphp
 
     <div class="mb-3">
@@ -212,11 +220,7 @@
             </div>
 
             <!-- LEITOR DE PDF INTEGRADO NA PÁGINA -->
-            @php
-                $pdfPath = $revista->ficheiro_pdf ?? $revista->pdf_path;
-            @endphp
-
-            @if(!empty($pdfPath))
+            @if(!empty($pdfLimpo))
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-white py-3 fw-bold text-dark border-bottom d-flex justify-content-between align-items-center">
                         <span><i class="bi bi-book me-2 text-primary"></i> Leitor de PDF Integrado</span>
@@ -225,13 +229,13 @@
                         </a>
                     </div>
                     <div class="card-body p-0">
-                        <iframe 
-                            src="{{ asset('storage/' . $pdfPath) }}" 
-                            width="100%" 
-                            height="650px" 
-                            style="border: none;" 
+                        <iframe
+                            src="{{ route('capa.show', ['path' => $pdfLimpo]) }}"
+                            width="100%"
+                            height="650px"
+                            style="border: none;"
                             title="Leitor de PDF da Revista">
-                            O seu navegador não suporta visualização de PDF. 
+                            O seu navegador não suporta visualização de PDF.
                             <a href="{{ route('revistas.download', $revista->id) }}">Clique aqui para descarregar o ficheiro.</a>
                         </iframe>
                     </div>
@@ -316,9 +320,12 @@
 
         <!-- COLUNA LATERAL -->
         <div class="col-lg-4">
-            @if(!empty($revista->capa))
+            @if(!empty($capaLimpa))
                 <div class="card border-0 shadow-sm mb-4 overflow-hidden">
-                    <img src="{{ asset('storage/' . $revista->capa) }}" class="card-img-top" alt="Capa da Revista {{ $revista->titulo }}" style="object-fit: cover; max-height: 350px;">
+                    <img src="{{ route('capa.show', ['path' => $capaLimpa]) }}"
+                         class="card-img-top"
+                         alt="Capa da Revista {{ $revista->titulo }}"
+                         style="object-fit: cover; max-height: 350px;">
                 </div>
             @endif
 

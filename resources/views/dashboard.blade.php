@@ -240,11 +240,16 @@
 
                 <div class="d-flex flex-column gap-3">
                     @foreach($rejeitados as $itemRejeitado)
+                        @php
+                            $capaRejeitado = $itemRejeitado->capa
+                                ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $itemRejeitado->capa)), '/')
+                                : null;
+                        @endphp
                         <div class="rejection-callout p-3 rounded-3 shadow-sm">
                             <div class="row align-items-center g-3">
                                 <div class="col-md-2 col-lg-1 text-center">
-                                    @if($itemRejeitado->capa && Storage::disk('public')->exists($itemRejeitado->capa))
-                                        <img src="{{ asset('storage/' . $itemRejeitado->capa) }}" alt="{{ $itemRejeitado->titulo }}" class="cover-thumb shadow-sm">
+                                    @if($capaRejeitado && Storage::disk('public')->exists($capaRejeitado))
+                                        <img src="{{ route('capa.show', ['path' => $capaRejeitado]) }}" alt="{{ $itemRejeitado->titulo }}" class="cover-thumb shadow-sm">
                                     @else
                                         <div class="cover-placeholder shadow-sm mx-auto">
                                             <i class="bi bi-file-earmark-pdf fs-3"></i>
@@ -309,11 +314,16 @@
                     </thead>
                     <tbody>
                         @forelse($revistas as $trabalho)
+                            @php
+                                $capaTrabalho = $trabalho->capa
+                                    ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $trabalho->capa)), '/')
+                                    : null;
+                            @endphp
                             <tr>
                                 <!-- COLUNA DA IMAGEM DA CAPA -->
                                 <td class="ps-4 py-3">
-                                    @if($trabalho->capa && Storage::disk('public')->exists($trabalho->capa))
-                                        <img src="{{ asset('storage/' . $trabalho->capa) }}" alt="{{ $trabalho->titulo }}" class="cover-thumb shadow-sm">
+                                    @if($capaTrabalho && Storage::disk('public')->exists($capaTrabalho))
+                                        <img src="{{ route('capa.show', ['path' => $capaTrabalho]) }}" alt="{{ $trabalho->titulo }}" class="cover-thumb shadow-sm">
                                     @else
                                         <div class="cover-placeholder shadow-sm" title="Sem imagem de capa">
                                             <i class="bi bi-file-earmark-pdf fs-3"></i>

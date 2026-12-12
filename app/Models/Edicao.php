@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Edicao extends Model
 {
@@ -16,7 +17,7 @@ class Edicao extends Model
      *
      * @var string
      */
-    protected $table = 'edicaos';
+    protected $table = 'edicoes';
 
     /**
      * Atributos atribuíveis em massa (Mass Assignment).
@@ -35,13 +36,12 @@ class Edicao extends Model
         'ano_academico',
         'capa',
         'ficheiro_pdf',
-        'pdf_path',
         'status',
         'motivo_rejeicao',
         'views',
         'downloads',
-        'similaridade_porcentagem', // Adicionado para guardar o valor do plágio
-        'similaridade_revista_id',  // Adicionado para guardar o ID do trabalho semelhante
+        'similaridade_porcentagem',
+        'similaridade_revista_id',
     ];
 
     /**
@@ -53,7 +53,7 @@ class Edicao extends Model
         'coautores'                => 'array',
         'views'                    => 'integer',
         'downloads'                => 'integer',
-        'similaridade_porcentagem' => 'float', // Garantir que guarda como decimal
+        'similaridade_porcentagem' => 'float',
     ];
 
     /**
@@ -85,9 +85,19 @@ class Edicao extends Model
      */
     public function mediaEstrelas(): float
     {
-        $media = $this->avaliacoes()->avg('estrelas') ?? $this->avaliacoes()->avg('nota') ?? 0;
-        
-        return round((float) $media, 1);
+        if (!Schema::hasTable('avaliacoes')) {
+            return 0.0;
+        }
+
+        $coluna = Schema::hasColumn('avaliacoes', 'estrelas') ? 'estrelas' : 'nota';
+
+        if (!Schema::hasColumn('avaliacoes', $coluna)) {
+            return 0.0;
+        }
+
+        $media = $this->avaliacoes()->avg($coluna);
+
+        return round((float) ($media ?? 0), 1);
     }
 
     /**
@@ -95,14 +105,18 @@ class Edicao extends Model
      */
     public function totalAvaliacoes(): int
     {
+        if (!Schema::hasTable('avaliacoes')) {
+            return 0;
+        }
+
         return $this->avaliacoes()->count();
     }
 
     /**
-     * Accessor para obter o caminho do PDF correto independente do campo usado.
+     * Accessor para obter o caminho do PDF.
      */
     public function getCaminhoPdfAttribute(): ?string
     {
-        return $this->ficheiro_pdf ?? $this->pdf_path;
+        return $this->ficheiro_pdf;
     }
 }

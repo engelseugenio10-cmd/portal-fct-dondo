@@ -77,13 +77,18 @@
         @if(isset($revistas) && $revistas->count() > 0)
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 @foreach($revistas as $revista)
+                    @php
+                        $capaWelcome = !empty($revista->capa)
+                            ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $revista->capa)), '/')
+                            : null;
+                    @endphp
                     <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
                         
                         <div>
                             <!-- Capa / Imagem -->
                             <div class="h-48 bg-gray-100 relative overflow-hidden">
-                                @if($revista->capa)
-                                    <img src="{{ asset('storage/' . $revista->capa) }}" alt="{{ $revista->titulo }}" class="w-full h-full object-cover">
+                                @if($capaWelcome)
+                                    <img src="{{ route('capa.show', ['path' => $capaWelcome]) }}" alt="{{ $revista->titulo }}" class="w-full h-full object-cover">
                                 @else
                                     <div class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
                                         <span class="text-3xl">📄</span>

@@ -75,9 +75,8 @@
     <div class="search-hero p-4 p-md-5 mb-5 shadow-lg text-white">
         <div class="row justify-content-center text-center position-relative z-1 mb-4">
             <div class="col-lg-8">
-                <!-- Badge com Fundo Branco e Letras Azuis -->
                 <span class="badge bg-white text-primary px-3 py-2 rounded-pill fw-bold mb-3 shadow-sm">
-                    <i class="bi bi-bank2 me-1 text-primary"></i> Repositório Científico & Académico
+                    <i class="bi bi-bank2 me-1 text-primary"></i> Repositório Científico &amp; Académico
                 </span>
                 <h1 class="fw-bold display-5 mb-2">Explorar Trabalhos Académicos</h1>
                 <p class="text-white-50 fs-6">
@@ -90,24 +89,22 @@
         <form action="{{ route('revistas.index') }}" method="GET" class="position-relative z-1">
             <div class="card border-0 shadow-lg p-2 rounded-4 bg-white">
                 <div class="row g-2 align-items-center">
-                    <!-- Campo de Texto -->
                     <div class="col-md-5 col-lg-6">
                         <div class="input-group input-group-lg border-0">
                             <span class="input-group-text bg-transparent border-0 text-muted ps-3">
                                 <i class="bi bi-search fs-5"></i>
                             </span>
-                            <input type="text" name="search" class="form-control border-0 shadow-none fs-6 text-dark" 
-                                   placeholder="Pesquisar por título, autor, palavras-chave..." 
+                            <input type="text" name="search" class="form-control border-0 shadow-none fs-6 text-dark"
+                                   placeholder="Pesquisar por título, autor, palavras-chave..."
                                    value="{{ request('search') }}">
                         </div>
                     </div>
 
-                    <!-- Filtro por Curso -->
                     <div class="col-md-4 col-lg-3 border-start-md">
                         <select name="curso" class="form-select form-select-lg border-0 shadow-none fs-6 text-dark" onchange="this.form.submit()">
                             <option value="">Todos os Cursos</option>
-                            
-                            <optgroup label="Ciências Exatas, Engenharias & Tecnologias">
+
+                            <optgroup label="Ciências Exatas, Engenharias &amp; Tecnologias">
                                 <option value="Lic. em Geologia" {{ request('curso') == 'Lic. em Geologia' ? 'selected' : '' }}>Lic. em Geologia</option>
                                 <option value="Lic. em Engenharia de Construção Civil" {{ request('curso') == 'Lic. em Engenharia de Construção Civil' ? 'selected' : '' }}>Lic. em Engenharia de Construção Civil</option>
                                 <option value="Lic. em Informática" {{ request('curso') == 'Lic. em Informática' ? 'selected' : '' }}>Lic. em Informática</option>
@@ -116,7 +113,7 @@
                                 <option value="Lic. em Química Ambiental" {{ request('curso') == 'Lic. em Química Ambiental' ? 'selected' : '' }}>Lic. em Química Ambiental</option>
                             </optgroup>
 
-                            <optgroup label="Ambiente, Sociedade & Humanidades">
+                            <optgroup label="Ambiente, Sociedade &amp; Humanidades">
                                 <option value="Lic. em Gestão Ambiental e Desenvolvimento Comunitário" {{ request('curso') == 'Lic. em Gestão Ambiental e Desenvolvimento Comunitário' ? 'selected' : '' }}>Lic. em Gestão Ambiental e Desenvolvimento Comunitário</option>
                                 <option value="Lic. em História" {{ request('curso') == 'Lic. em História' ? 'selected' : '' }}>Lic. em História</option>
                                 <option value="Lic. em Relações Internacionais e Assistência Humanitária" {{ request('curso') == 'Lic. em Relações Internacionais e Assistência Humanitária' ? 'selected' : '' }}>Lic. em Relações Internacionais e Assistência Humanitária</option>
@@ -125,20 +122,18 @@
                                 <option value="Lic. em Sociologia" {{ request('curso') == 'Lic. em Sociologia' ? 'selected' : '' }}>Lic. em Sociologia</option>
                             </optgroup>
 
-                            <optgroup label="Educação, Pedagogia & Psicologia">
+                            <optgroup label="Educação, Pedagogia &amp; Psicologia">
                                 <option value="Lic. em AGE" {{ request('curso') == 'Lic. em AGE' ? 'selected' : '' }}>Lic. em AGE</option>
-                                <option value="Lic. em AGE (Beira e Caia)" {{ request('curso') == 'Lic. em AGE (Beira e Caia)' ? 'selected' : '' }}>Lic. em AGE (Beira e Caia)</option>
                                 <option value="Lic. em Ciências de Educação" {{ request('curso') == 'Lic. em Ciências de Educação' ? 'selected' : '' }}>Lic. em Ciências de Educação</option>
                                 <option value="Lic. em Educação de Infância" {{ request('curso') == 'Lic. em Educação de Infância' ? 'selected' : '' }}>Lic. em Educação de Infância</option>
                                 <option value="Lic. em Ensino Básico" {{ request('curso') == 'Lic. em Ensino Básico' ? 'selected' : '' }}>Lic. em Ensino Básico</option>
-                                <option value="Lic. em Ensino Básico (Beira e Caia)" {{ request('curso') == 'Lic. em Ensino Básico (Beira e Caia)' ? 'selected' : '' }}>Lic. em Ensino Básico (Beira e Caia)</option>
                                 <option value="Lic. em Educação Visual" {{ request('curso') == 'Lic. em Educação Visual' ? 'selected' : '' }}>Lic. em Educação Visual</option>
                                 <option value="Lic. em Educação Física e Desportos" {{ request('curso') == 'Lic. em Educação Física e Desportos' ? 'selected' : '' }}>Lic. em Educação Física e Desportos</option>
                                 <option value="Lic. em Psicologia Social e das Organizações" {{ request('curso') == 'Lic. em Psicologia Social e das Organizações' ? 'selected' : '' }}>Lic. em Psicologia Social e das Organizações</option>
                                 <option value="Lic. em Psicologia Educacional" {{ request('curso') == 'Lic. em Psicologia Educacional' ? 'selected' : '' }}>Lic. em Psicologia Educacional</option>
                             </optgroup>
 
-                            <optgroup label="Ensino das Línguas & Ciências">
+                            <optgroup label="Ensino das Línguas &amp; Ciências">
                                 <option value="Lic. em Ensino de Português" {{ request('curso') == 'Lic. em Ensino de Português' ? 'selected' : '' }}>Lic. em Ensino de Português</option>
                                 <option value="Lic. em Ensino de Inglês" {{ request('curso') == 'Lic. em Ensino de Inglês' ? 'selected' : '' }}>Lic. em Ensino de Inglês</option>
                                 <option value="Lic. em Ensino de Francês" {{ request('curso') == 'Lic. em Ensino de Francês' ? 'selected' : '' }}>Lic. em Ensino de Francês</option>
@@ -150,7 +145,7 @@
                                 <option value="Lic. em Ensino de Física" {{ request('curso') == 'Lic. em Ensino de Física' ? 'selected' : '' }}>Lic. em Ensino de Física</option>
                             </optgroup>
 
-                            <optgroup label="Gestão, Finanças & Recursos Humanos">
+                            <optgroup label="Gestão, Finanças &amp; Recursos Humanos">
                                 <option value="Lic. em Gestão de Empresas" {{ request('curso') == 'Lic. em Gestão de Empresas' ? 'selected' : '' }}>Lic. em Gestão de Empresas</option>
                                 <option value="Lic. em Gestão dos Recursos Humanos" {{ request('curso') == 'Lic. em Gestão dos Recursos Humanos' ? 'selected' : '' }}>Lic. em Gestão dos Recursos Humanos</option>
                                 <option value="Lic. em Contabilidade e Finanças" {{ request('curso') == 'Lic. em Contabilidade e Finanças' ? 'selected' : '' }}>Lic. em Contabilidade e Finanças</option>
@@ -158,7 +153,6 @@
                         </select>
                     </div>
 
-                    <!-- Botão -->
                     <div class="col-md-3 col-lg-3">
                         <button type="submit" class="btn btn-primary btn-lg fw-bold w-100 rounded-3 d-flex align-items-center justify-content-center gap-2">
                             <i class="bi bi-funnel-fill"></i>
@@ -172,19 +166,19 @@
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 px-1">
                 <div class="d-flex align-items-center gap-2 text-white-50 small flex-wrap">
                     <span>Ordenar por:</span>
-                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'recentes']) }}" 
+                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'recentes']) }}"
                        class="btn btn-sm btn-outline-light rounded-pill px-3 {{ request('ordem', 'recentes') == 'recentes' ? 'active' : '' }}">
                         <i class="bi bi-clock me-1"></i> Mais Recentes
                     </a>
-                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'avaliados']) }}" 
+                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'avaliados']) }}"
                        class="btn btn-sm btn-outline-light rounded-pill px-3 {{ request('ordem') == 'avaliados' ? 'active' : '' }}">
                         <i class="bi bi-star-fill text-warning me-1"></i> Mais Bem Avaliados
                     </a>
-                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'vistos']) }}" 
+                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'vistos']) }}"
                        class="btn btn-sm btn-outline-light rounded-pill px-3 {{ request('ordem') == 'vistos' ? 'active' : '' }}">
                         <i class="bi bi-eye me-1"></i> Mais Vistos
                     </a>
-                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'downloads']) }}" 
+                    <a href="{{ request()->fullUrlWithQuery(['ordem' => 'downloads']) }}"
                        class="btn btn-sm btn-outline-light rounded-pill px-3 {{ request('ordem') == 'downloads' ? 'active' : '' }}">
                         <i class="bi bi-download me-1"></i> Mais Descarregados
                     </a>
@@ -205,15 +199,18 @@
             @php
                 $totalAvaliacoes = $revista->avaliacoes ? $revista->avaliacoes->count() : 0;
                 $mediaNota = $totalAvaliacoes > 0 ? round($revista->avaliacoes->avg('nota'), 1) : 0;
+                $capaRelativa = !empty($revista->capa)
+                    ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $revista->capa)), '/')
+                    : null;
             @endphp
 
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm rounded-4 card-academic bg-white d-flex flex-column overflow-hidden">
-                    
+
                     <!-- FOTO DE CAPA -->
                     <div class="cover-container">
-                        @if($revista->capa && Storage::disk('public')->exists($revista->capa))
-                            <img src="{{ asset('storage/' . $revista->capa) }}" alt="{{ $revista->titulo }}" class="cover-img">
+                        @if($capaRelativa && \Illuminate\Support\Facades\Storage::disk('public')->exists($capaRelativa))
+                            <img src="{{ route('capa.show', ['path' => $capaRelativa]) }}" alt="{{ $revista->titulo }}" class="cover-img">
                         @else
                             <div class="text-center p-4 text-secondary">
                                 <i class="bi bi-file-earmark-pdf-fill fs-1 text-primary opacity-50 d-block mb-1"></i>
@@ -227,13 +224,11 @@
                     </div>
 
                     <div class="card-body p-4 d-flex flex-column flex-grow-1">
-                        <!-- Data e Avaliação por Estrelas -->
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <small class="text-muted fw-semibold" style="font-size: 0.75rem;">
                                 <i class="bi bi-calendar3 me-1"></i> {{ $revista->created_at ? $revista->created_at->format('d/m/Y') : '-' }}
                             </small>
 
-                            <!-- SISTEMA DE AVALIAÇÃO COM ESTRELAS -->
                             <div class="d-flex align-items-center gap-1 text-warning" title="Classificação média">
                                 @for($i = 1; $i <= 5; $i++)
                                     @if($i <= floor($mediaNota))
@@ -248,19 +243,16 @@
                             </div>
                         </div>
 
-                        <!-- Título -->
                         <h5 class="fw-bold text-dark mb-2">
                             <a href="{{ route('revistas.show', $revista->id) }}" class="text-dark text-decoration-none">
                                 {{ $revista->titulo }}
                             </a>
                         </h5>
 
-                        <!-- Descrição / Resumo -->
                         <p class="text-muted small mb-3 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
                             {{ $revista->descricao }}
                         </p>
 
-                        <!-- COAUTORES -->
                         @php
                             $coautores = is_array($revista->coautores) ? $revista->coautores : json_decode($revista->coautores ?? '[]', true);
                         @endphp
@@ -284,17 +276,14 @@
 
                         <hr class="my-2 opacity-10">
 
-                        <!-- Autor e Métricas -->
                         <div class="d-flex align-items-center justify-content-between mt-auto">
-                            <!-- Autor com Role Dinâmico -->
                             <div class="d-flex align-items-center gap-2">
                                 <div class="avatar-author shadow-sm">
                                     {{ strtoupper(substr($revista->user->name ?? 'A', 0, 1)) }}
                                 </div>
                                 <div class="text-truncate" style="max-width: 130px;">
                                     <small class="fw-bold text-dark d-block text-truncate">{{ $revista->user->name ?? 'Autor Anónimo' }}</small>
-                                    
-                                    {{-- DISTINÇÃO DINÂMICA DO TIPO DE UTILIZADOR --}}
+
                                     @if(($revista->user->role ?? '') === 'professor')
                                         <small class="text-warning fw-semibold d-block" style="font-size: 0.68rem;">
                                             <i class="bi bi-award-fill me-1"></i> Docente
@@ -309,7 +298,6 @@
                                 </div>
                             </div>
 
-                            <!-- Views & Downloads -->
                             <div class="d-flex align-items-center gap-3 text-secondary small">
                                 <span title="Visualizações"><i class="bi bi-eye text-primary me-1"></i> {{ $revista->views ?? 0 }}</span>
                                 <span title="Downloads"><i class="bi bi-download text-success me-1"></i> {{ $revista->downloads ?? 0 }}</span>
@@ -317,7 +305,6 @@
                         </div>
                     </div>
 
-                    <!-- Rodapé -->
                     <div class="card-footer bg-white border-0 p-3 pt-0">
                         <a href="{{ route('revistas.show', $revista->id) }}" class="btn btn-outline-primary fw-bold w-100 rounded-3 d-flex align-items-center justify-content-center gap-2">
                             <span>Aceder ao Documento</span>
@@ -352,4 +339,28 @@
     @endif
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const scrollKey = 'fct_scroll_' + window.location.pathname + window.location.search;
+
+    document.querySelectorAll('a[href*="/revistas/"]').forEach(function (link) {
+        link.addEventListener('click', function () {
+            sessionStorage.setItem(scrollKey, String(window.scrollY));
+        });
+    });
+
+    const savedScroll = sessionStorage.getItem(scrollKey);
+    if (savedScroll !== null) {
+        const y = parseInt(savedScroll, 10);
+        sessionStorage.removeItem(scrollKey);
+
+        if (!Number.isNaN(y) && y > 0) {
+            requestAnimationFrame(function () {
+                window.scrollTo({ top: y, behavior: 'instant' });
+            });
+        }
+    }
+});
+</script>
 @endsection

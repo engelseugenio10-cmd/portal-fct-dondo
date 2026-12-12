@@ -11,9 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('edicoes')) {
+            return;
+        }
+
         Schema::create('edicoes', function (Blueprint $table) {
             $table->id();
-            
+
             // Relação com o utilizador (Estudante/Autor que submeteu)
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
 
@@ -31,9 +35,10 @@ return new class extends Migration
             // Ficheiros (Caminho para capas e PDFs no storage)
             $table->string('capa')->nullable();
             $table->string('ficheiro_pdf');
+            $table->string('storage_disk', 32)->nullable();
 
             // Estado de Moderação (pendente, aprovado, rejeitado)
-            $table->enum('status', ['pendente', 'aprovado', 'rejeitado'])->default('pendente');
+            $table->string('status', 32)->default('pendente');
             $table->text('motivo_rejeicao')->nullable();
 
             // Métricas em tempo real

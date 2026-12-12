@@ -44,8 +44,28 @@
                     <p class="text-white-50 fs-6 mb-0">Preencha com atenção os metadados do seu artigo ou tese para apreciação da comissão científica.</p>
                 </div>
 
-                <form action="{{ route('revistas.store') }}" method="POST" enctype="multipart/form-data" class="p-4 p-md-5">
+                <form id="form-submissao" action="{{ route('revistas.store') }}" method="POST" enctype="multipart/form-data" class="p-4 p-md-5">
                     @csrf
+
+                    @if (session('error'))
+                        <div class="alert alert-danger rounded-3 mb-4">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="alert alert-danger rounded-3 mb-4">
+                            <div class="fw-semibold mb-1">
+                                <i class="bi bi-exclamation-circle-fill me-1"></i> Corrija os seguintes campos antes de continuar:
+                            </div>
+                            <ul class="mb-0 small">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
                     <div class="d-flex align-items-center gap-2 mb-3 text-primary">
                         <i class="bi bi-info-circle-fill fs-5"></i>
@@ -55,8 +75,8 @@
                     <div class="row g-3 mb-4">
                         <div class="col-12">
                             <label for="titulo" class="form-label fw-semibold text-dark">Título Completo do Trabalho <span class="text-danger">*</span></label>
-                            <input type="text" name="titulo" id="titulo" class="form-control form-control-lg rounded-3 @error('titulo') is-invalid @enderror" 
-                                   placeholder="Ex: Aplicação de Inteligência Artificial na Otimização Agrícola em Moçambique" 
+                            <input type="text" name="titulo" id="titulo" class="form-control form-control-lg rounded-3 @error('titulo') is-invalid @enderror"
+                                   placeholder="Ex: Aplicação de Inteligência Artificial na Otimização Agrícola em Moçambique"
                                    value="{{ old('titulo') }}" required>
                             @error('titulo') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
@@ -64,8 +84,8 @@
                         <div class="col-md-6">
                             <label for="curso" class="form-label fw-semibold text-dark">Curso / Licenciatura <span class="text-danger">*</span></label>
                             <select name="curso" id="curso" class="form-select form-select-lg rounded-3 @error('curso') is-invalid @enderror" required>
-                                <option value="" disabled selected>Selecione o seu curso...</option>
-                                
+                                <option value="" disabled {{ old('curso') ? '' : 'selected' }}>Selecione o seu curso...</option>
+
                                 <optgroup label="Ciências Exatas, Engenharias & Tecnologias">
                                     <option value="Lic. em Geologia" {{ old('curso') == 'Lic. em Geologia' ? 'selected' : '' }}>Lic. em Geologia</option>
                                     <option value="Lic. em Engenharia de Construção Civil" {{ old('curso') == 'Lic. em Engenharia de Construção Civil' ? 'selected' : '' }}>Lic. em Engenharia de Construção Civil</option>
@@ -119,9 +139,9 @@
                         <div class="col-md-6">
                             <label for="tipo_documento" class="form-label fw-semibold text-dark">Tipo de Documento</label>
                             <select name="tipo_documento" id="tipo_documento" class="form-select form-select-lg rounded-3">
-                                <option value="Tese de Licenciatura">Tese / Monografia de Licenciatura</option>
-                                <option value="Artigo Científico">Artigo Científico</option>
-                                <option value="Relatório de Estágio">Relatório de Estágio Profissional</option>
+                                <option value="Tese de Licenciatura" {{ old('tipo_documento') == 'Tese de Licenciatura' ? 'selected' : '' }}>Tese / Monografia de Licenciatura</option>
+                                <option value="Artigo Científico" {{ old('tipo_documento') == 'Artigo Científico' ? 'selected' : '' }}>Artigo Científico</option>
+                                <option value="Relatório de Estágio" {{ old('tipo_documento') == 'Relatório de Estágio' ? 'selected' : '' }}>Relatório de Estágio Profissional</option>
                             </select>
                         </div>
 
@@ -132,7 +152,7 @@
 
                         <div class="col-md-4">
                             <label for="ano_academico" class="form-label fw-semibold text-dark">Ano da Publicação</label>
-                            <input type="number" name="ano_academico" id="ano_academico" class="form-control rounded-3" min="2010" max="{{ date('Y') }}" value="{{ old('ano_academico', date('Y')) }}">
+                            <input type="number" name="ano_academico" id="ano_academico" class="form-control rounded-3" min="2000" max="{{ date('Y') }}" value="{{ old('ano_academico', date('Y')) }}">
                         </div>
                     </div>
 
@@ -162,7 +182,7 @@
 
                     <div class="mb-4">
                         <label for="descricao" class="form-label fw-semibold text-dark">Resumo do Trabalho <span class="text-danger">*</span></label>
-                        <textarea name="descricao" id="descricao" rows="5" class="form-control rounded-3 @error('descricao') is-invalid @enderror" placeholder="Escreva de forma sucinta os objetivos, metodologia e resultados..." required>{{ old('descricao') }}</textarea>
+                        <textarea name="descricao" id="descricao" rows="5" class="form-control rounded-3 @error('descricao') is-invalid @enderror" placeholder="Escreva de forma sucinta os objetivos, metodologia e resultados (mínimo 10 caracteres)..." required>{{ old('descricao') }}</textarea>
                         @error('descricao') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
@@ -181,7 +201,8 @@
                                 <span class="fw-bold text-dark d-block">Clique para selecionar o PDF</span>
                                 <small class="text-muted d-block" id="pdf-filename">Apenas formatos PDF (Máx. 30MB)</small>
                             </div>
-                            <input type="file" name="ficheiro_pdf" id="ficheiro_pdf" class="d-none @error('ficheiro_pdf') is-invalid @enderror" accept="application/pdf" required onchange="updateFileName(this, 'pdf-filename')">
+                            <input type="file" name="ficheiro_pdf" id="ficheiro_pdf" class="d-none @error('ficheiro_pdf') is-invalid @enderror" accept="application/pdf,.pdf" onchange="updateFileName(this, 'pdf-filename')">
+                            @error('ficheiro_pdf') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6">
@@ -192,13 +213,14 @@
                                 <small class="text-muted d-block" id="capa-filename">JPEG, PNG, WEBP (Máx. 5MB)</small>
                             </div>
                             <input type="file" name="capa" id="capa" class="d-none @error('capa') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" onchange="updateFileName(this, 'capa-filename')">
+                            @error('capa') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         </div>
                     </div>
 
                     <div class="d-flex align-items-center justify-content-end gap-3 mt-4 pt-3 border-top">
                         <a href="{{ route('estudante.dashboard') }}" class="btn btn-light fw-bold text-secondary rounded-pill px-4">Cancelar</a>
-                        <button type="submit" class="btn btn-primary btn-lg fw-bold rounded-pill px-5 shadow">
-                            <i class="bi bi-check-circle-fill me-2"></i> Submeter para Revisão
+                        <button type="submit" id="btn-submeter" class="btn btn-primary btn-lg fw-bold rounded-pill px-5 shadow">
+                            <i class="bi bi-check-circle-fill me-2"></i> <span id="btn-submeter-texto">Submeter para Revisão</span>
                         </button>
                     </div>
                 </form>
@@ -213,12 +235,17 @@
 <script>
     function updateFileName(input, targetId) {
         if (input.files && input.files[0]) {
-            document.getElementById(targetId).textContent = 'Ficheiro selecionado: ' + input.files[0].name;
-            document.getElementById(targetId).classList.add('text-primary', 'fw-bold');
+            const el = document.getElementById(targetId);
+            el.textContent = 'Ficheiro selecionado: ' + input.files[0].name;
+            el.classList.add('text-primary', 'fw-bold');
         }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('form-submissao');
+        const btnSubmeter = document.getElementById('btn-submeter');
+        const btnTexto = document.getElementById('btn-submeter-texto');
+        const inputPdf = document.getElementById('ficheiro_pdf');
         const container = document.getElementById('coautores-container');
         const btnAdicionar = document.getElementById('btn-adicionar-coautor');
         const contador = document.getElementById('contador-coautores');
@@ -263,6 +290,23 @@
                 atualizarInterface();
             }
         });
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (!inputPdf || !inputPdf.files || inputPdf.files.length === 0) {
+                    e.preventDefault();
+                    alert('Por favor, selecione um ficheiro PDF antes de submeter.');
+                    return;
+                }
+
+                if (btnSubmeter) {
+                    btnSubmeter.disabled = true;
+                }
+                if (btnTexto) {
+                    btnTexto.textContent = 'A processar...';
+                }
+            });
+        }
 
         atualizarInterface();
     });

@@ -2,36 +2,37 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class User extends Authenticatable
+class User extends Authenticatable implements CanResetPasswordContract
 {
-    use HasFactory, Notifiable;
+    use CanResetPassword;
+    use HasFactory;
+    use Notifiable;
 
     /**
-     * Os atributos que podem ser preenchidos em massa (mass assignable).
+     * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
-        'codigo_estudante',
         'email',
         'password',
         'role',
         'is_admin',
-        'curso',
-        'ano_frequencia',
         'categoria',
     ];
 
     /**
-     * Os atributos que devem ser escondidos nas serializações (ex: JSON).
+     * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -39,7 +40,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Os atributos que devem ser convertidos (casts).
+     * Get the attributes that should be cast.
      *
      * @return array<string, string>
      */
@@ -53,63 +54,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Define o endereço de e-mail de destino para as Notificações do Laravel.
-     */
-    public function routeNotificationForMail(): string
-    {
-        return $this->email;
-    }
-
-    /**
-     * Relacionamento: Um utilizador possui vários trabalhos/edições submetidas.
+     * Edições submetidas pelo utilizador.
      */
     public function edicoes(): HasMany
     {
-        return $this->hasMany(Edicao::class, 'user_id');
-    }
-
-    /**
-     * Relacionamento: Um utilizador possui vários comentários registados.
-     */
-    public function comentarios(): HasMany
-    {
-        return $this->hasMany(Comentario::class, 'user_id');
-    }
-
-    /**
-     * Relacionamento: Um utilizador possui várias avaliações submetidas.
-     */
-    public function avaliacoes(): HasMany
-    {
-        return $this->hasMany(Avaliacao::class, 'user_id');
-    }
-
-    /**
-     * Helper para verificar se o utilizador é estudante.
-     */
-    public function isEstudante(): bool
-    {
-        return $this->role === 'estudante' 
-            || $this->categoria === 'estudante' 
-            || (empty($this->role) && empty($this->categoria));
-    }
-
-    /**
-     * Helper para verificar se o utilizador é professor/avaliador.
-     */
-    public function isProfessor(): bool
-    {
-        return $this->role === 'professor' 
-            || $this->categoria === 'professor';
-    }
-
-    /**
-     * Helper para verificar se o utilizador é administrador.
-     */
-    public function isAdmin(): bool
-    {
-        return $this->role === 'admin' 
-            || $this->categoria === 'admin' 
-            || (bool) $this->is_admin;
+        return $this->hasMany(Edicao::class);
     }
 }

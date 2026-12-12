@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Avaliacao;
 use App\Models\Comentario;
 use App\Models\Edicao;
 use App\Models\User;
-use App\Models\Avaliacao;
-use App\Notifications\SubmissaoRecebidaNotification;
 use App\Notifications\StatusSubmissoAtualizadoNotification;
+use App\Notifications\SubmissaoRecebidaNotification;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Carbon\Carbon;
 use Smalot\PdfParser\Parser;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class RevistaController extends Controller
 {
@@ -124,7 +124,7 @@ class RevistaController extends Controller
     }
 
     /**
-     * Método de verificação de similaridade (Anti-Plágio) definitivo.
+     * Método de verificação de similaridade (Anti-Plágio).
      */
     private function verificarPlagioPDF(string $caminhoNovoPdf, ?int $idEdicaoAtual = null): array
     {
@@ -139,13 +139,13 @@ class RevistaController extends Controller
             return ['porcentagem' => 0, 'revista' => null];
         }
 
-        $hashNovo = md5_file($caminhoAbsolutoNovo);
+        $hashNovo = @md5_file($caminhoAbsolutoNovo) ?: '';
 
         $textoNovo = '';
         try {
             $parser = new Parser();
             $pdfNovo = $parser->parseFile($caminhoAbsolutoNovo);
-            $textoNovo = trim($pdfNovo->getText());
+            $textoNovo = trim((string) $pdfNovo->getText());
         } catch (\Throwable $e) {
             $textoNovo = '';
         }
@@ -160,7 +160,7 @@ class RevistaController extends Controller
         if ($idEdicaoAtual) {
             $query->where('id', '!=', $idEdicaoAtual);
         }
-        $existentes = $query->get();
+        $existentes = $query->latest()->take(50)->get();
 
         foreach ($existentes as $item) {
             $caminhoRelativoExistente = $item->ficheiro_pdf ?: ($item->pdf_path ?: null);
@@ -168,17 +168,17 @@ class RevistaController extends Controller
 
             if ($caminhoAbsolutoExistente) {
                 try {
-                    if (md5_file($caminhoAbsolutoExistente) === $hashNovo) {
+                    if ($hashNovo !== '' && (@md5_file($caminhoAbsolutoExistente) === $hashNovo)) {
                         return [
                             'porcentagem' => 100.0,
-                            'revista'     => $item
+                            'revista'     => $item,
                         ];
                     }
 
                     if (!empty($textoNovo)) {
                         $parser = new Parser();
                         $pdfExistente = $parser->parseFile($caminhoAbsolutoExistente);
-                        $textoExistente = trim($pdfExistente->getText());
+                        $textoExistente = trim((string) $pdfExistente->getText());
 
                         if (!empty($textoExistente)) {
                             $palavrasExistentes = array_values(array_filter(
@@ -215,7 +215,7 @@ class RevistaController extends Controller
 
         return [
             'porcentagem' => round($maiorSimilaridade, 2),
-            'revista'     => $edicaoSimilar
+            'revista'     => $edicaoSimilar,
         ];
     }
 
@@ -235,7 +235,7 @@ class RevistaController extends Controller
                         $u->where('name', 'like', "%{$search}%");
                     });
 
-                if (Schema::hasColumn('edicaos', 'palavras_chave')) {
+                if (Schema::hasColumn('edicoes', 'palavras_chave')) {
                     $q->orWhere('palavras_chave', 'like', "%{$search}%");
                 }
             });
@@ -307,15 +307,21 @@ class RevistaController extends Controller
 
         $revista = Edicao::findOrFail($id);
 
-        if (class_exists(Avaliacao::class)) {
+        if (class_exists(Avaliacao::class) && Schema::hasTable('avaliacoes')) {
+            $valores = [
+                'nota' => (int) $request->nota,
+            ];
+
+            if (Schema::hasColumn('avaliacoes', 'estrelas')) {
+                $valores['estrelas'] = (int) $request->nota;
+            }
+
             Avaliacao::updateOrCreate(
                 [
                     'user_id'   => Auth::id(),
                     'edicao_id' => $revista->id,
                 ],
-                [
-                    'nota' => $request->nota,
-                ]
+                $valores
             );
         }
 
@@ -328,7 +334,7 @@ class RevistaController extends Controller
     public function storeComentario(Request $request)
     {
         $request->validate([
-            'edicao_id' => 'required|exists:edicaos,id',
+            'edicao_id' => 'required|exists:edicoes,id',
             'conteudo'  => 'required|string|min:3|max:1000',
             'rating'    => 'nullable|integer|min:1|max:5',
         ], [
@@ -415,7 +421,7 @@ class RevistaController extends Controller
     }
 
     /**
-     * Guardar uma nova publicação (Com Anti-Plágio real em PDF e Coautores).
+     * Guardar uma nova publicação (Com Anti-Plágio em PDF e Coautores).
      */
     public function store(Request $request)
     {
@@ -459,7 +465,7 @@ class RevistaController extends Controller
             $coautoresFiltrados = [];
             if ($request->has('coautores') && is_array($request->coautores)) {
                 $coautoresFiltrados = array_values(array_filter($request->coautores, function ($nome) {
-                    return !empty(trim($nome));
+                    return !empty(trim((string) $nome));
                 }));
             }
 
@@ -480,35 +486,38 @@ class RevistaController extends Controller
                 'downloads'                => 0,
             ];
 
-            if (Schema::hasColumn('edicaos', 'tipo_documento') && $request->filled('tipo_documento')) {
+            if (Schema::hasColumn('edicoes', 'tipo_documento') && $request->filled('tipo_documento')) {
                 $dados['tipo_documento'] = $request->string('tipo_documento')->trim();
             }
-            if (Schema::hasColumn('edicaos', 'orientador') && $request->filled('orientador')) {
+            if (Schema::hasColumn('edicoes', 'orientador') && $request->filled('orientador')) {
                 $dados['orientador'] = $request->string('orientador')->trim();
             }
-            if (Schema::hasColumn('edicaos', 'ano_academico') && $request->filled('ano_academico')) {
+            if (Schema::hasColumn('edicoes', 'ano_academico') && $request->filled('ano_academico')) {
                 $dados['ano_academico'] = $request->input('ano_academico');
             }
 
             $edicao = Edicao::create($dados);
 
             if (Auth::user()) {
-                Auth::user()->notify(new SubmissaoRecebidaNotification($edicao));
+                try {
+                    Auth::user()->notify(new SubmissaoRecebidaNotification($edicao));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
 
             $user = Auth::user();
-            if ($user && ($user->role === 'admin' || $user->is_admin)) {
+            if ($user && (($user->role ?? null) === 'admin' || ($user->is_admin ?? false))) {
                 return redirect()->route('admin.dashboard')
                     ->with('success', 'Trabalho submetido com sucesso! Nível de similaridade detetado: ' . $resultadoPlagio['porcentagem'] . '%');
-            } elseif ($user && $user->role === 'professor') {
+            } elseif ($user && ($user->role ?? null) === 'professor') {
                 return redirect()->route('professor.dashboard')
                     ->with('success', 'Trabalho submetido com sucesso! Aguarde a apreciação da administração.');
             } else {
                 return redirect()->route('estudante.dashboard')
                     ->with('success', 'Trabalho submetido com sucesso! Aguarde a apreciação docente/administrativa.');
             }
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return back()
                 ->withInput()
                 ->with('error', 'Ocorreu um erro ao guardar a submissão: ' . $e->getMessage());
@@ -577,12 +586,14 @@ class RevistaController extends Controller
             $coautoresFiltrados = [];
             if ($request->has('coautores') && is_array($request->coautores)) {
                 $coautoresFiltrados = array_values(array_filter($request->coautores, function ($nome) {
-                    return !empty(trim($nome));
+                    return !empty(trim((string) $nome));
                 }));
             }
 
             $caminhoPdfParaAnalise = $revista->ficheiro_pdf ?? $revista->pdf_path;
-            $resultadoPlagio = $this->verificarPlagioPDF($caminhoPdfParaAnalise, $revista->id);
+            $resultadoPlagio = $caminhoPdfParaAnalise
+                ? $this->verificarPlagioPDF($caminhoPdfParaAnalise, $revista->id)
+                : ['porcentagem' => 0, 'revista' => null];
 
             $revista->titulo                 = $request->string('titulo')->trim();
             $revista->curso                  = $request->string('curso')->trim();
@@ -591,13 +602,13 @@ class RevistaController extends Controller
             $revista->similaridade_porcentagem = $resultadoPlagio['porcentagem'];
             $revista->similaridade_revista_id  = $resultadoPlagio['revista'] ? $resultadoPlagio['revista']->id : null;
 
-            if (Schema::hasColumn('edicaos', 'tipo_documento')) {
+            if (Schema::hasColumn('edicoes', 'tipo_documento')) {
                 $revista->tipo_documento = $request->string('tipo_documento')->trim();
             }
-            if (Schema::hasColumn('edicaos', 'orientador')) {
+            if (Schema::hasColumn('edicoes', 'orientador')) {
                 $revista->orientador = $request->string('orientador')->trim();
             }
-            if (Schema::hasColumn('edicaos', 'ano_academico')) {
+            if (Schema::hasColumn('edicoes', 'ano_academico')) {
                 $revista->ano_academico = $request->input('ano_academico');
             }
 
@@ -608,18 +619,17 @@ class RevistaController extends Controller
 
             $revista->save();
 
-            if ($user && ($user->role === 'admin' || $user->is_admin)) {
+            if ($user && (($user->role ?? null) === 'admin' || ($user->is_admin ?? false))) {
                 return redirect()->route('admin.dashboard')
                     ->with('success', 'Trabalho atualizado com sucesso!');
-            } elseif ($user && $user->role === 'professor') {
+            } elseif ($user && ($user->role ?? null) === 'professor') {
                 return redirect()->route('professor.dashboard')
                     ->with('success', 'Trabalho atualizado com sucesso!');
             } else {
                 return redirect()->route('estudante.dashboard')
                     ->with('success', 'Trabalho atualizado e ressubmetido com sucesso!');
             }
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return back()->withInput()->with('error', 'Erro ao atualizar: ' . $e->getMessage());
         }
     }
@@ -666,11 +676,16 @@ class RevistaController extends Controller
         $user = Auth::user();
         $isAdmin = ($user->role ?? null) === 'admin' || ($user->is_admin ?? false);
 
+        // Submissões próprias do docente autenticado
+        $minhasSubmissoes = Edicao::where('user_id', $user->id)
+            ->latest()
+            ->get();
+
         $categorias = self::getCursosPorCategoria();
         $categoriaProfessor = $user->categoria ?? null;
 
         if ($isAdmin) {
-            $cursosPermitidos = null; 
+            $cursosPermitidos = null;
         } elseif ($categoriaProfessor && isset($categorias[$categoriaProfessor])) {
             $cursosPermitidos = $categorias[$categoriaProfessor];
         } else {
@@ -687,7 +702,7 @@ class RevistaController extends Controller
                 $q->where('role', 'estudante')->orWhereNull('role');
             });
         }
-        
+
         $pendentes = $queryPendentes->latest()->paginate(10);
 
         $queryAprovados = Edicao::where('status', 'aprovado');
@@ -708,7 +723,12 @@ class RevistaController extends Controller
         }
         $totalRejeitados = $queryRejeitados->count();
 
-        return view('professor.dashboard', compact('pendentes', 'totalAprovados', 'totalRejeitados'));
+        return view('professor.dashboard', compact(
+            'minhasSubmissoes',
+            'pendentes',
+            'totalAprovados',
+            'totalRejeitados'
+        ));
     }
 
     /**
@@ -719,39 +739,54 @@ class RevistaController extends Controller
         $this->checkAdmin();
 
         $utilizadores = User::oldest()->paginate(15);
-        $hasEdicaosTable = Schema::hasTable('edicaos');
+        $hasEdicoesTable = Schema::hasTable('edicoes');
 
-        $totalTrabalhos     = $hasEdicaosTable ? Edicao::count() : 0;
-        $pendentes          = $hasEdicaosTable ? Edicao::where('status', 'pendente')->count() : 0;
-        $aprovados          = $hasEdicaosTable ? Edicao::where('status', 'aprovado')->count() : 0;
-        $rejeitados         = $hasEdicaosTable ? Edicao::where('status', 'rejeitado')->count() : 0;
-        $submissoesRecentes = $hasEdicaosTable ? Edicao::with('user')->latest()->paginate(15) : collect();
+        $totalTrabalhos     = $hasEdicoesTable ? Edicao::count() : 0;
+        $pendentes          = $hasEdicoesTable ? Edicao::where('status', 'pendente')->count() : 0;
+        $aprovados          = $hasEdicoesTable ? Edicao::where('status', 'aprovado')->count() : 0;
+        $rejeitados         = $hasEdicoesTable ? Edicao::where('status', 'rejeitado')->count() : 0;
+        $submissoesRecentes = $hasEdicoesTable ? Edicao::with('user')->latest()->paginate(15) : collect();
 
-        $maisLidas    = $hasEdicaosTable ? Edicao::where('status', 'aprovado')->orderBy('views', 'desc')->take(5)->get() : collect();
-        $maisBaixadas = $hasEdicaosTable ? Edicao::where('status', 'aprovado')->orderBy('downloads', 'desc')->take(5)->get() : collect();
+        $maisLidas    = $hasEdicoesTable ? Edicao::where('status', 'aprovado')->orderBy('views', 'desc')->take(5)->get() : collect();
+        $maisBaixadas = $hasEdicoesTable ? Edicao::where('status', 'aprovado')->orderBy('downloads', 'desc')->take(5)->get() : collect();
 
         $labelsMeses = [];
         $dadosMeses  = [];
 
-        if ($hasEdicaosTable) {
-            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
-            $format = $isSqlite ? "%Y-%m" : "%Y-%m";
+        if ($hasEdicoesTable) {
+            try {
+                $driver = DB::connection()->getDriverName();
 
-            $submissoes = Edicao::select(
-                    DB::raw("strftime('{$format}', created_at) as mes"),
-                    DB::raw("count(*) as total")
-                )
-                ->groupBy('mes')
-                ->orderBy('mes', 'desc')
-                ->take(6)
-                ->get()
-                ->reverse();
-
-            foreach ($submissoes as $s) {
-                if ($s->mes) {
-                    $labelsMeses[] = Carbon::parse($s->mes . '-01')->translatedFormat('F Y');
-                    $dadosMeses[]  = $s->total;
+                if ($driver === 'pgsql') {
+                    $submissoes = Edicao::select(
+                            DB::raw("to_char(created_at, 'YYYY-MM') as mes"),
+                            DB::raw("count(*) as total")
+                        )
+                        ->groupBy('mes')
+                        ->orderBy('mes', 'desc')
+                        ->take(6)
+                        ->get()
+                        ->reverse();
+                } else {
+                    $submissoes = Edicao::select(
+                            DB::raw("strftime('%Y-%m', created_at) as mes"),
+                            DB::raw("count(*) as total")
+                        )
+                        ->groupBy('mes')
+                        ->orderBy('mes', 'desc')
+                        ->take(6)
+                        ->get()
+                        ->reverse();
                 }
+
+                foreach ($submissoes as $s) {
+                    if (!empty($s->mes)) {
+                        $labelsMeses[] = Carbon::parse($s->mes . '-01')->translatedFormat('F Y');
+                        $dadosMeses[]  = (int) $s->total;
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e);
             }
         }
 
@@ -782,10 +817,18 @@ class RevistaController extends Controller
         $revista->save();
 
         if ($revista->user) {
-            $revista->user->notify(new StatusSubmissoAtualizadoNotification($revista));
+            try {
+                $revista->user->notify(new StatusSubmissoAtualizadoNotification($revista));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
-        $this->gerarEConservarCertificado($revista);
+        try {
+            $this->gerarEConservarCertificado($revista);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return back()->with('success', 'Trabalho aprovado com sucesso! Certificado de publicação gerado.');
     }
@@ -810,28 +853,44 @@ class RevistaController extends Controller
         $revista->save();
 
         if ($revista->user) {
-            $revista->user->notify(new StatusSubmissoAtualizadoNotification($revista));
+            try {
+                $revista->user->notify(new StatusSubmissoAtualizadoNotification($revista));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return back()->with('success', 'Trabalho rejeitado e notificação enviada ao autor.');
     }
 
     /**
-     * Descarregar Certificado de Publicação em PDF.
+     * Gera e guarda o certificado em PDF no storage público.
+     */
+    private function gerarEConservarCertificado(Edicao $revista): string
+    {
+        $caminhoRelativo = 'certificados/certificado_' . $revista->id . '.pdf';
+
+        if (!Storage::disk('public')->exists('certificados')) {
+            Storage::disk('public')->makeDirectory('certificados');
+        }
+
+        $pdf = Pdf::loadView('revistas.certificado', compact('revista'))
+            ->setPaper('a4', 'landscape');
+
+        Storage::disk('public')->put($caminhoRelativo, $pdf->output());
+
+        return $caminhoRelativo;
+    }
+
+    /**
+     * Descarregar Certificado de Publicação.
      */
     public function baixarCertificado($id)
     {
         $revista = Edicao::with('user')->findOrFail($id);
 
         if ($revista->status !== 'aprovado') {
-            abort(403, 'O certificado só está disponível para trabalhos aprovados.');
-        }
-
-        $user = Auth::user();
-        $isAvaliador = $user && (($user->role ?? null) === 'admin' || ($user->role ?? null) === 'professor' || ($user->is_admin ?? false));
-
-        if (!Auth::check() || (Auth::id() !== $revista->user_id && !$isAvaliador)) {
-            abort(403, 'Acesso não autorizado a este certificado.');
+            return back()->with('error', 'O certificado só está disponível para trabalhos aprovados.');
         }
 
         $caminhoRelativo = 'certificados/certificado_' . $revista->id . '.pdf';
@@ -840,78 +899,62 @@ class RevistaController extends Controller
             $this->gerarEConservarCertificado($revista);
         }
 
-        return Storage::disk('public')->download($caminhoRelativo, 'Certificado_Publicacao_' . $revista->id . '.pdf');
+        $nomeArquivo = 'certificado-' . Str::slug($revista->titulo) . '.pdf';
+
+        return Storage::disk('public')->download($caminhoRelativo, $nomeArquivo);
     }
 
     /**
-     * Altera o cargo (role) e a categoria de um utilizador no painel de administração.
+     * Alterar papel (role) de um utilizador.
      */
     public function alterarRole(Request $request, $id)
     {
         $this->checkAdmin();
 
         $request->validate([
-            'role'      => 'required|in:estudante,professor,admin',
-            'categoria' => 'nullable|string|max:255',
+            'role' => 'required|in:estudante,professor,admin',
         ]);
 
-        $user = User::findOrFail($id);
+        $utilizador = User::findOrFail($id);
+        $utilizador->role = $request->role;
+        $utilizador->is_admin = ($request->role === 'admin');
+        $utilizador->save();
 
-        $user->role = $request->role;
-        $user->categoria = ($request->role === 'professor') ? $request->categoria : null;
-        $user->save();
-
-        return back()->with('success', 'Cargo e categoria do utilizador atualizados com sucesso!');
+        return back()->with('success', 'Função do utilizador atualizada com sucesso!');
     }
 
     /**
-     * Altera diretamente a categoria de um utilizador.
+     * Alterar categoria científica de um professor.
      */
     public function alterarCategoria(Request $request, $id)
     {
         $this->checkAdmin();
 
         $request->validate([
-            'categoria' => 'required|string|max:255',
+            'categoria' => 'nullable|string|max:255',
         ]);
 
-        $user = User::findOrFail($id);
-        $user->categoria = $request->categoria;
-        $user->save();
+        $utilizador = User::findOrFail($id);
+        $utilizador->categoria = $request->categoria;
+        $utilizador->save();
 
-        return back()->with('success', 'Categoria científica atualizada com sucesso!');
+        return back()->with('success', 'Categoria do docente atualizada com sucesso!');
     }
 
     /**
-     * Eliminar um utilizador pelo painel de administração.
+     * Eliminar utilizador.
      */
     public function eliminarUtilizador($id)
     {
         $this->checkAdmin();
 
-        $user = User::findOrFail($id);
-
-        if (Auth::id() === $user->id) {
-            return back()->with('error', 'Não pode eliminar a sua própria conta de administrador.');
+        if ((int) Auth::id() === (int) $id) {
+            return back()->with('error', 'Não pode eliminar a sua própria conta.');
         }
 
-        $user->delete();
+        $utilizador = User::findOrFail($id);
+        $utilizador->delete();
 
-        return back()->with('success', 'Utilizador eliminado com sucesso!');
-    }
-
-    /**
-     * Gera e guarda o certificado PDF em background.
-     */
-    private function gerarEConservarCertificado($revista)
-    {
-        try {
-            $pdf = Pdf::loadView('certificados.publicacao', compact('revista'));
-            $caminhoRelativo = 'certificados/certificado_' . $revista->id . '.pdf';
-            
-            Storage::disk('public')->put($caminhoRelativo, $pdf->output());
-        } catch (\Throwable $e) {
-            // Registo silencioso se necessário
-        }
+        return back()->with('success', 'Utilizador removido com sucesso!');
     }
 }

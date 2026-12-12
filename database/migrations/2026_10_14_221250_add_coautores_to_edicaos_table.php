@@ -11,11 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('edicoes', function (Blueprint $table) {
-            if (!Schema::hasColumn('edicoes', 'coautores')) {
+        if (!Schema::hasTable('edicoes')) {
+            return;
+        }
+
+        if (!Schema::hasColumn('edicoes', 'coautores')) {
+            Schema::table('edicoes', function (Blueprint $table) {
                 $table->text('coautores')->nullable();
-            }
-        });
+            });
+        }
     }
 
     /**
@@ -23,10 +27,14 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('edicoes', function (Blueprint $table) {
-            if (Schema::hasColumn('edicoes', 'coautores')) {
+        if (!Schema::hasTable('edicoes')) {
+            return;
+        }
+
+        if (Schema::hasColumn('edicoes', 'coautores')) {
+            Schema::table('edicoes', function (Blueprint $table) {
                 $table->dropColumn('coautores');
-            }
-        });
+            });
+        }
     }
 };

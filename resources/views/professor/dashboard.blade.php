@@ -27,6 +27,19 @@
 @endpush
 
 @section('content')
+@php
+    $professorAuth = Auth::user();
+    $cursoDocente = $professorAuth->curso
+        ?? $professorAuth->departamento
+        ?? $professorAuth->area
+        ?? $professorAuth->categoria
+        ?? 'Curso Não Atribuído';
+
+    $submissoesDoProfessor = $minhasSubmissoes ?? ($professorAuth
+        ? \App\Models\Edicao::where('user_id', $professorAuth->id)->latest()->get()
+        : collect());
+@endphp
+
 <div class="container py-4">
 
     <!-- HERO DO PROFESSOR -->
@@ -36,15 +49,27 @@
                 <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">
                     <i class="bi bi-award-fill me-1"></i> Painel de Avaliação Docente
                 </span>
-                <h2 class="fw-bold mb-1 text-white">Bem-vindo, Prof. {{ Auth::user()->name }}</h2>
-                <p class="text-white-50 mb-0">Gestão e revisão científica de submissões dos estudantes da FCT Dondo.</p>
+                <h2 class="fw-bold mb-1 text-white">Bem-vindo, Prof. {{ $professorAuth->name }}</h2>
+                <p class="text-white-50 mb-2">Gestão e revisão científica de submissões dos estudantes da FCT Dondo.</p>
+                <div class="small text-warning fw-semibold">
+                    <i class="bi bi-mortarboard-fill me-1"></i> Curso do Docente:
+                    <span class="text-white">{{ $cursoDocente }}</span>
+                </div>
             </div>
-            <div class="d-flex gap-2 align-items-center">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
                 <span class="btn btn-outline-light disabled border-white border-opacity-20 text-white fw-semibold">
-                    <i class="bi bi-diagram-3 me-1 text-warning"></i> 
-                    {{ Auth::user()->categoria ?? 'Categoria Não Atribuída' }}
+                    <i class="bi bi-book-half me-1 text-warning"></i>
+                    {{ $cursoDocente }}
                 </span>
-                <!-- Atalho seguro para o Repositório -->
+                <span class="btn btn-outline-light disabled border-white border-opacity-20 text-white fw-semibold">
+                    <i class="bi bi-diagram-3 me-1 text-warning"></i>
+                    {{ $professorAuth->categoria ?? 'Categoria Não Atribuída' }}
+                </span>
+                @if(Route::has('revistas.create'))
+                    <a href="{{ route('revistas.create') }}" class="btn btn-warning text-dark fw-bold">
+                        <i class="bi bi-plus-circle-fill me-1"></i> Submeter Trabalho
+                    </a>
+                @endif
                 <a href="{{ route('revistas.index') }}" class="btn btn-outline-light fw-semibold">
                     <i class="bi bi-journal-album me-1"></i> Repositório
                 </a>
@@ -67,8 +92,21 @@
         </div>
     @endif
 
+    {{-- Erros de validação caso existam --}}
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <ul class="mb-0 small">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     {{-- Alerta caso o Professor ainda não tenha Categoria atribuída pelo Admin --}}
-    @if(!Auth::user()->categoria && (Auth::user()->role === 'professor'))
+    @if(!$professorAuth->categoria && ($professorAuth->role === 'professor'))
         <div class="alert alert-warning border-0 shadow-sm rounded-4 p-4 mb-4 d-flex align-items-center gap-3" role="alert">
             <i class="bi bi-info-circle-fill fs-2 text-warning"></i>
             <div>
@@ -102,6 +140,117 @@
         </div>
     </div>
 
+    <!-- SUBMISSÕES PRÓPRIAS DO PROFESSOR -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden mb-4">
+        <div class="card-header bg-white border-0 p-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h5 class="fw-bold mb-1 text-dark">
+                    <i class="bi bi-journal-check text-primary me-2"></i> As Minhas Submissões
+                </h5>
+                <small class="text-muted">Trabalhos e publicações submetidos por si ({{ $cursoDocente }})</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold">
+                    Total: {{ $submissoesDoProfessor->count() }}
+                </span>
+                @if(Route::has('revistas.create'))
+                    <a href="{{ route('revistas.create') }}" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3">
+                        <i class="bi bi-plus-circle me-1"></i> Nova Submissão
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4" style="width: 75px;">Capa</th>
+                        <th>Trabalho</th>
+                        <th>Curso</th>
+                        <th>Estado</th>
+                        <th>Data</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($submissoesDoProfessor as $minhaSubmissao)
+                        @php
+                            $capaRelativa = $minhaSubmissao->capa
+                                ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $minhaSubmissao->capa)), '/')
+                                : null;
+                            $estadoAtual = strtolower($minhaSubmissao->status ?? $minhaSubmissao->estado ?? 'pendente');
+                        @endphp
+                        <tr>
+                            <td class="ps-4 py-3">
+                                @if($capaRelativa && \Illuminate\Support\Facades\Storage::disk('public')->exists($capaRelativa))
+                                    <img src="{{ route('capa.show', ['path' => $capaRelativa]) }}" alt="{{ $minhaSubmissao->titulo }}" class="cover-thumb shadow-sm">
+                                @else
+                                    <div class="cover-placeholder shadow-sm" title="Sem imagem de capa">
+                                        <i class="bi bi-file-earmark-pdf fs-4"></i>
+                                    </div>
+                                @endif
+                            </td>
+
+                            <td style="max-width: 270px;">
+                                <strong class="d-block text-dark text-truncate">{{ $minhaSubmissao->titulo }}</strong>
+                                <small class="text-muted d-block text-truncate">{{ \Illuminate\Support\Str::limit($minhaSubmissao->descricao, 65) }}</small>
+                            </td>
+
+                            <td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-medium">
+                                    {{ $minhaSubmissao->curso ?? $cursoDocente }}
+                                </span>
+                            </td>
+
+                            <td>
+                                @if(in_array($estadoAtual, ['aprovado', 'publicado']))
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                                        <i class="bi bi-check-circle me-1"></i> {{ ucfirst($estadoAtual) }}
+                                    </span>
+                                @elseif(in_array($estadoAtual, ['rejeitado', 'recusado']))
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill">
+                                        <i class="bi bi-x-circle me-1"></i> {{ ucfirst($estadoAtual) }}
+                                    </span>
+                                @else
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill">
+                                        <i class="bi bi-hourglass-split me-1"></i> {{ ucfirst($estadoAtual) }}
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td>
+                                <small class="text-muted">{{ $minhaSubmissao->created_at ? $minhaSubmissao->created_at->format('d/m/Y H:i') : '-' }}</small>
+                            </td>
+
+                            <td class="text-end pe-4">
+                                <div class="d-flex justify-content-end gap-2">
+                                    @if(Route::has('revistas.show'))
+                                        <a href="{{ route('revistas.show', $minhaSubmissao->id) }}" class="btn btn-sm btn-outline-primary fw-bold rounded-pill px-3">
+                                            <i class="bi bi-eye me-1"></i> Ver
+                                        </a>
+                                    @endif
+                                    @if(Route::has('revistas.edit'))
+                                        <a href="{{ route('revistas.edit', $minhaSubmissao->id) }}" class="btn btn-sm btn-outline-secondary fw-bold rounded-pill px-3">
+                                            <i class="bi bi-pencil me-1"></i> Editar
+                                        </a>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <i class="bi bi-journal-x fs-3 d-block mb-2"></i>
+                                Ainda não submeteu nenhum trabalho com a sua conta docente.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- LISTA DE TRABALHOS PENDENTES -->
     <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
         <div class="card-header bg-white border-0 p-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -109,7 +258,7 @@
                 <h5 class="fw-bold mb-1 text-dark">
                     <i class="bi bi-hourglass-split text-warning me-2"></i> Submissões Aguardando Parecer Técnico
                 </h5>
-                <small class="text-muted">Apenas trabalhos submetidos nos cursos da categoria <strong>{{ Auth::user()->categoria ?? 'Geral' }}</strong></small>
+                <small class="text-muted">Apenas trabalhos submetidos nos cursos da categoria <strong>{{ $professorAuth->categoria ?? 'Geral' }}</strong></small>
             </div>
         </div>
 
@@ -128,11 +277,15 @@
                 </thead>
                 <tbody>
                     @forelse($pendentes as $trabalho)
+                        @php
+                            $capaPendente = $trabalho->capa
+                                ? ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) $trabalho->capa)), '/')
+                                : null;
+                        @endphp
                         <tr>
-                            <!-- COLUNA DA IMAGEM DE CAPA -->
                             <td class="ps-4 py-3">
-                                @if($trabalho->capa && Storage::disk('public')->exists($trabalho->capa))
-                                    <img src="{{ asset('storage/' . $trabalho->capa) }}" alt="{{ $trabalho->titulo }}" class="cover-thumb shadow-sm">
+                                @if($capaPendente && \Illuminate\Support\Facades\Storage::disk('public')->exists($capaPendente))
+                                    <img src="{{ route('capa.show', ['path' => $capaPendente]) }}" alt="{{ $trabalho->titulo }}" class="cover-thumb shadow-sm">
                                 @else
                                     <div class="cover-placeholder shadow-sm" title="Sem imagem de capa">
                                         <i class="bi bi-file-earmark-pdf fs-4"></i>
@@ -140,26 +293,22 @@
                                 @endif
                             </td>
 
-                            <!-- Título e Descrição -->
                             <td style="max-width: 250px;">
                                 <strong class="d-block text-dark text-truncate">{{ $trabalho->titulo }}</strong>
-                                <small class="text-muted d-block text-truncate">{{ Str::limit($trabalho->descricao, 60) }}</small>
+                                <small class="text-muted d-block text-truncate">{{ \Illuminate\Support\Str::limit($trabalho->descricao, 60) }}</small>
                             </td>
 
-                            <!-- Estudante -->
                             <td>
                                 <div class="fw-semibold text-dark">{{ $trabalho->user->name ?? 'Estudante Não Identificado' }}</div>
                                 <small class="text-muted">{{ $trabalho->user->codigo_estudante ?? 'Sem código' }}</small>
                             </td>
 
-                            <!-- Curso -->
                             <td>
                                 <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-medium">
                                     {{ $trabalho->curso }}
                                 </span>
                             </td>
 
-                            <!-- Anti-Plágio (Similaridade) -->
                             <td>
                                 @if(($trabalho->similaridade_porcentagem ?? 0) > 50)
                                     <span class="badge bg-danger text-white" title="Alta similaridade detetada">
@@ -176,20 +325,16 @@
                                 @endif
                             </td>
 
-                            <!-- Data -->
                             <td>
                                 <small class="text-muted">{{ $trabalho->created_at ? $trabalho->created_at->format('d/m/Y H:i') : '-' }}</small>
                             </td>
 
-                            <!-- Ações -->
                             <td class="text-end pe-4">
                                 <div class="d-flex justify-content-end gap-2">
-                                    <!-- Aceder e Ler Documento -->
                                     <a href="{{ route('revistas.show', $trabalho->id) }}" class="btn btn-sm btn-outline-primary fw-bold rounded-pill px-3" title="Visualizar Detalhes">
                                         <i class="bi bi-eye me-1"></i> Rever
                                     </a>
 
-                                    <!-- Aprovar -->
                                     <form action="{{ Route::has('admin.revistas.aprovar') ? route('admin.revistas.aprovar', $trabalho->id) : route('revistas.aprovar', $trabalho->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('PATCH')
@@ -198,13 +343,11 @@
                                         </button>
                                     </form>
 
-                                    <!-- Rejeitar com Motivo -->
                                     <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalRejeitar{{ $trabalho->id }}">
                                         <i class="bi bi-x-circle me-1"></i> Rejeitar
                                     </button>
                                 </div>
 
-                                <!-- MODAL DE REJEIÇÃO -->
                                 <div class="modal fade text-start" id="modalRejeitar{{ $trabalho->id }}" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered">
                                         <div class="modal-content border-0 shadow rounded-4">

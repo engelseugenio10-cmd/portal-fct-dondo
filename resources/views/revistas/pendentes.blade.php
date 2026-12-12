@@ -30,10 +30,16 @@
     @else
         <div class="row g-4">
             @foreach($revistas as $r)
+            @php
+                $capaRaw = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', (string) ($r->capa ?? ''))), '/');
+                $capaPath = $capaRaw !== ''
+                    ? (str_starts_with($capaRaw, 'capas/') ? $capaRaw : 'capas/' . $capaRaw)
+                    : null;
+            @endphp
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card h-100 shadow-sm">
-                    @if($r->capa)
-                        <img src="{{ asset('storage/capas/'.$r->capa) }}" class="card-img-top" style="height:220px; object-fit:cover;" alt="{{ $r->nome }}">
+                    @if($capaPath)
+                        <img src="{{ route('capa.show', ['path' => $capaPath]) }}" class="card-img-top" style="height:220px; object-fit:cover;" alt="{{ $r->nome }}">
                     @endif
                     
                     <div class="card-body d-flex flex-column">
